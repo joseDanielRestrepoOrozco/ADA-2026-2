@@ -97,25 +97,38 @@ class Contador:
 
 
 def coordenadas(contador, instancias, inicial):
-    """Algoritmo 2.3.2 sobre el oráculo real. Devuelve (config, aciertos, agotado)."""
-    actual = dict(inicial)
-    mejor = contador.medir("inicio", actual, instancias)
+    """Mantiene los dos caminos con más aciertos después de cada ranura."""
+    inicial = dict(inicial)
+    mejor = (inicial, contador.medir("inicio", inicial, instancias))
+    caminos = [mejor]
+
     for pasada in range(1, MAX_PASADAS + 1):
-        mejoro = False
+        anteriores = caminos
         for ranura in RANURAS:
-            for opcion in range(OPCIONES):
-                if opcion == actual[ranura]:
-                    continue
-                if not contador.alcanza(len(instancias)):
-                    return actual, mejor, True
-                candidata = dict(actual, **{ranura: opcion})
-                aciertos = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
-                # Solo me muevo si mejora de verdad: con empate conservo la opción actual.
-                if aciertos > mejor:
-                    actual, mejor, mejoro = candidata, aciertos, True
-        if not mejoro:
+            candidatas = {}
+            for actual, aciertos in caminos:
+                vigente = actual[ranura]
+                indices = [vigente] + [i for i in range(OPCIONES) if i != vigente]
+                for opcion in indices:
+                    candidata = dict(actual, **{ranura: opcion})
+                    clave = tuple(candidata[r] for r in RANURAS)
+                    if clave in candidatas:
+                        continue
+                    if opcion == vigente:
+                        puntaje = aciertos
+                    else:
+                        if not contador.alcanza(len(instancias)):
+                            return mejor[0], mejor[1], True
+                        puntaje = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
+                    candidatas[clave] = (candidata, puntaje)
+                    if puntaje > mejor[1]:
+                        mejor = (candidata, puntaje)
+
+            caminos = sorted(candidatas.values(), key=lambda item: item[1], reverse=True)[:2]
+        if caminos == anteriores:
             break
-    return actual, mejor, False
+
+    return mejor[0], mejor[1], False
 
 
 def campana(oraculo, busqueda, validacion, carpeta="evidencias/real"):

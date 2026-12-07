@@ -1,0 +1,19 @@
+Proyecto Oráculo G07 · Sustentación individual · Búsqueda local · Regla 2
+Conservar los dos mejores caminos después de cada ranura
+Rama: sustentacion-individual/coordenadas-regla-2
+Datos: datos_visibles.json | split: busqueda | 100 instancias | temperatura: 0.0
+Modelo del caché: Qwen/Qwen3-1.7B | semilla: 1 | generaciones nuevas: 0
+Punto de partida: rol=4, estrategia=2, formato=0, estilo=7, cierre=3, temperatura=0.0
+
+Estado: corrida incompleta. La evaluación estricta se detuvo al encontrar una candidata sin cobertura.
+Evaluaciones completas antes de detenerse: 15
+Primera candidata pendiente (pasada1-estrategia): rol=6, estrategia=0, formato=0, estilo=7, cierre=3, temperatura=0.0
+Respuestas faltantes para esa candidata: 100/100
+
+Diagnóstico parcial que descarta las candidatas sin las 100 respuestas.
+Configuraciones distintas sin cobertura en este diagnóstico: 20
+Pares configuración-instancia faltantes en este diagnóstico: 2000
+Mejor candidata verificada durante el diagnóstico: rol=1, estrategia=2, formato=0, estilo=7, cierre=3, temperatura=0.0
+Aciertos de esa candidata: 18/100. No es el resultado final de la regla.
+
+Control de la regla con puntuaciones conocidas: pasó.

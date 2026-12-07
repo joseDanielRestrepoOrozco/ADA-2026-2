@@ -6,6 +6,7 @@
   poda con la cota UB = |{i : R_i ⊆ P ∪ U_{>j}}|.
 """
 
+import instancias
 from modelo import contar_resueltas
 
 
@@ -35,7 +36,7 @@ def uniones_restantes(problema):
     return resto
 
 
-def backtracking(problema, ordenar=False):
+def backtracking(problema, ordenar=False, regla=None):
     """Algoritmo 2.3.1. Devuelve (config, resueltas, nodos).
 
     `nodos` cuenta la raíz más cada nodo al que se le calculó la cota
@@ -49,8 +50,9 @@ def backtracking(problema, ordenar=False):
     """
     resto = uniones_restantes(problema)
     mejor_valor, mejor_config = -1, None  # -1 para que la primera hoja siempre gane
-    nodos = 1  # la raíz: su cota es >= 0 > -1, nunca se poda
+    nodos = 0  # cada corrida suma su raíz: su cota es >= 0 > -1, nunca se poda
     elegidas = []
+    primeras = range(problema.k[0])  # opciones de la primera categoría que se pueden expandir
 
     def explorar(cubiertas, j):
         nonlocal mejor_valor, mejor_config, nodos
@@ -58,12 +60,16 @@ def backtracking(problema, ordenar=False):
         # todas juntas, las categorías que siguen.
         hijos = []
         for opcion, reglas in enumerate(problema.cobertura[j]):
+            if j == 0 and opcion not in primeras:
+                continue
             cota = contar_resueltas(problema.exigencias, cubiertas | reglas | resto[j + 1])
             hijos.append((cota, opcion, reglas))
         nodos += len(hijos)
-        if ordenar:
+        if ordenar or regla == 2:
             # sort es estable: a igual cota se respeta el orden de las opciones.
             hijos.sort(key=lambda hijo: hijo[0], reverse=True)
+        if regla == 2:
+            hijos = hijos[:2]
 
         for cota, opcion, reglas in hijos:
             # Se compara contra el mejor de *ahora*: un hermano anterior pudo
@@ -78,7 +84,40 @@ def backtracking(problema, ordenar=False):
                 explorar(cubiertas | reglas, j + 1)
             elegidas.pop()
 
-    explorar(0, 0)
+    if regla == 3:
+        print('entre a regka 3')
+        mitad = problema.k[0] // 2
+        resultados = []
+        
+        for primeras in (range(mitad), range(mitad, problema.k[0])):
+            mejor_valor, mejor_config = -1, None
+            nodos += 1
+            
+            explorar(0, 0)
+            resultados.append((mejor_valor, mejor_config))
+
+        mejor_valor, mejor_config = max(resultados, key=lambda r: r[0])
+    else:
+        nodos += 1
+        explorar(0, 0)
+
+    if regla == 1:
+        print('entre a regla 1')
+        mejor_config = list(mejor_config)
+        mejoro = True
+        while mejoro:
+            mejoro = False
+            
+            for j in range(problema.m):
+                for opcion in range(problema.k[j]):
+                    
+                    vecina = mejor_config[:j] + [opcion] + mejor_config[j + 1:]
+                    valor = problema.resueltas(vecina)
+                    
+                    if valor > mejor_valor:
+                        mejor_config, mejor_valor, mejoro = vecina, valor, True
+        mejor_config = tuple(mejor_config)
+        
     return mejor_config, mejor_valor, nodos
 
 
@@ -92,3 +131,14 @@ def nodos_maximos(problema):
         nivel *= kj
         total += nivel
     return total
+
+
+if __name__ == "__main__":
+    print("semilla regla config precision nodos optimo")
+    for semilla in range(50):
+        problema = instancias.con_temperatura(instancias.base(semilla), semilla)
+        _, optimo = fuerza_bruta(problema)
+        for regla in (None, 1, 2, 3):
+            config, valor, nodos = backtracking(problema, regla=regla)
+            print(semilla, regla or "-", config, f"{valor / problema.n:.4f}", nodos,
+                  "si" if valor == optimo else "no")

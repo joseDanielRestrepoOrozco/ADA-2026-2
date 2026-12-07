@@ -96,39 +96,85 @@ class Contador:
         return aciertos
 
 
-def coordenadas(contador, instancias, inicial):
-    """Prueba un cambio adicional en cualquier ranura al final de cada pasada."""
-    actual = dict(inicial)
-    mejor = contador.medir("inicio", actual, instancias)
-    for pasada in range(1, MAX_PASADAS + 1):
-        mejoro = False
-        for ranura in RANURAS:
-            for opcion in range(OPCIONES):
-                if opcion == actual[ranura]:
-                    continue
-                if not contador.alcanza(len(instancias)):
-                    return actual, mejor, True
-                candidata = dict(actual, **{ranura: opcion})
-                aciertos = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
-                if aciertos > mejor:
-                    actual, mejor, mejoro = candidata, aciertos, True
+def coordenadas(contador, instancias, inicial, *, regla=None):
+    """Ejecuta la búsqueda original o una de las tres reglas individuales."""
+    if regla not in (None, 1, 2, 3):
+        raise ValueError("La regla debe ser 1, 2 o 3.")
 
-        # La prueba adicional parte del resultado de la pasada completa.
-        origen = actual
-        for ranura in RANURAS:
-            for opcion in range(OPCIONES):
-                if opcion == origen[ranura]:
-                    continue
-                if not contador.alcanza(len(instancias)):
-                    return actual, mejor, True
-                candidata = dict(origen, **{ranura: opcion})
-                aciertos = contador.medir(f"extra{pasada}-{ranura}", candidata, instancias)
-                if aciertos > mejor:
-                    actual, mejor, mejoro = candidata, aciertos, True
+    base = dict(inicial)
+    aciertos_base = contador.medir("inicio", base, instancias)
 
-        if not mejoro:
-            break
-    return actual, mejor, False
+    if regla == 2:
+        mejor = (base, aciertos_base)
+        caminos = [mejor]
+        for pasada in range(1, MAX_PASADAS + 1):
+            anteriores = caminos
+            for ranura in RANURAS:
+                candidatas = {}
+                for actual, aciertos in caminos:
+                    vigente = actual[ranura]
+                    indices = [vigente] + [i for i in range(OPCIONES) if i != vigente]
+                    for opcion in indices:
+                        candidata = dict(actual, **{ranura: opcion})
+                        clave = tuple(candidata[r] for r in RANURAS)
+                        if clave in candidatas:
+                            continue
+                        if opcion == vigente:
+                            puntaje = aciertos
+                        else:
+                            if not contador.alcanza(len(instancias)):
+                                return mejor[0], mejor[1], True
+                            puntaje = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
+                        candidatas[clave] = (candidata, puntaje)
+                        if puntaje > mejor[1]:
+                            mejor = (candidata, puntaje)
+                caminos = sorted(candidatas.values(), key=lambda item: item[1], reverse=True)[:2]
+            if caminos == anteriores:
+                break
+        return mejor[0], mejor[1], False
+
+    def buscar(ranuras, prefijo=""):
+        actual, mejor = base, aciertos_base
+        for pasada in range(1, MAX_PASADAS + 1):
+            mejoro = False
+            for ranura in ranuras:
+                for opcion in range(OPCIONES):
+                    if opcion == actual[ranura]:
+                        continue
+                    if not contador.alcanza(len(instancias)):
+                        return actual, mejor, True
+                    candidata = dict(actual, **{ranura: opcion})
+                    aciertos = contador.medir(f"{prefijo}pasada{pasada}-{ranura}", candidata, instancias)
+                    if aciertos > mejor:
+                        actual, mejor, mejoro = candidata, aciertos, True
+
+            if regla == 1:
+                # Todas las vecinas parten de la misma configuración al cierre de la pasada.
+                origen = actual
+                for ranura in RANURAS:
+                    for opcion in range(OPCIONES):
+                        if opcion == origen[ranura]:
+                            continue
+                        if not contador.alcanza(len(instancias)):
+                            return actual, mejor, True
+                        candidata = dict(origen, **{ranura: opcion})
+                        aciertos = contador.medir(f"extra{pasada}-{ranura}", candidata, instancias)
+                        if aciertos > mejor:
+                            actual, mejor, mejoro = candidata, aciertos, True
+            if not mejoro:
+                break
+        return actual, mejor, False
+
+    if regla == 3:
+        mitad = len(RANURAS) // 2
+        izquierda = buscar(RANURAS[:mitad], "grupo1-")
+        if izquierda[2]:
+            return izquierda
+        derecha = buscar(RANURAS[mitad:], "grupo2-")
+        config, aciertos, _ = max((izquierda, derecha), key=lambda resultado: resultado[1])
+        return config, aciertos, derecha[2]
+
+    return buscar(RANURAS)
 
 
 def campana(oraculo, busqueda, validacion, carpeta="evidencias/real"):

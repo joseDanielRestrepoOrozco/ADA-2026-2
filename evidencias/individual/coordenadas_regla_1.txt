@@ -1,6 +1,7 @@
 Proyecto Oráculo G07 · Sustentación individual · Búsqueda local · Regla 1
 Probar un cambio adicional en cualquier ranura después de cada pasada
-Rama: sustentacion-individual/coordenadas-regla-1
+Rama: sustentacion-individual/coordenadas
+Selección: coordenadas(..., regla=1)
 Datos: datos_visibles.json | split: busqueda | 100 instancias | temperatura: 0.0
 Modelo del caché: Qwen/Qwen3-1.7B | semilla: 1 | generaciones nuevas: 0
 Punto de partida: rol=4, estrategia=2, formato=0, estilo=7, cierre=3, temperatura=0.0

@@ -97,25 +97,32 @@ class Contador:
 
 
 def coordenadas(contador, instancias, inicial):
-    """Algoritmo 2.3.2 sobre el oráculo real. Devuelve (config, aciertos, agotado)."""
-    actual = dict(inicial)
-    mejor = contador.medir("inicio", actual, instancias)
-    for pasada in range(1, MAX_PASADAS + 1):
-        mejoro = False
-        for ranura in RANURAS:
-            for opcion in range(OPCIONES):
-                if opcion == actual[ranura]:
-                    continue
-                if not contador.alcanza(len(instancias)):
-                    return actual, mejor, True
-                candidata = dict(actual, **{ranura: opcion})
-                aciertos = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
-                # Solo me muevo si mejora de verdad: con empate conservo la opción actual.
-                if aciertos > mejor:
-                    actual, mejor, mejoro = candidata, aciertos, True
-        if not mejoro:
-            break
-    return actual, mejor, False
+    """Busca en dos grupos independientes de ranuras y compara sus resultados."""
+    base = dict(inicial)
+    aciertos_base = contador.medir("inicio", base, instancias)
+    mejor, aciertos_mejor = base, aciertos_base
+    mitad = len(RANURAS) // 2
+    grupos = (RANURAS[:mitad], RANURAS[mitad:])
+
+    for grupo, ranuras in enumerate(grupos, start=1):
+        actual, aciertos_actual = base, aciertos_base
+        for pasada in range(1, MAX_PASADAS + 1):
+            mejoro = False
+            for ranura in ranuras:
+                for opcion in range(OPCIONES):
+                    if opcion == actual[ranura]:
+                        continue
+                    if not contador.alcanza(len(instancias)):
+                        return mejor, aciertos_mejor, True
+                    candidata = dict(actual, **{ranura: opcion})
+                    aciertos = contador.medir(f"grupo{grupo}-pasada{pasada}-{ranura}", candidata, instancias)
+                    if aciertos > aciertos_actual:
+                        actual, aciertos_actual, mejoro = candidata, aciertos, True
+                        if aciertos > aciertos_mejor:
+                            mejor, aciertos_mejor = candidata, aciertos
+            if not mejoro:
+                break
+    return mejor, aciertos_mejor, False
 
 
 def campana(oraculo, busqueda, validacion, carpeta="evidencias/real"):

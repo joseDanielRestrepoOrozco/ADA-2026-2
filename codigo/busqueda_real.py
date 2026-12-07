@@ -97,7 +97,7 @@ class Contador:
 
 
 def coordenadas(contador, instancias, inicial):
-    """Algoritmo 2.3.2 sobre el oráculo real. Devuelve (config, aciertos, agotado)."""
+    """Prueba un cambio adicional en cualquier ranura al final de cada pasada."""
     actual = dict(inicial)
     mejor = contador.medir("inicio", actual, instancias)
     for pasada in range(1, MAX_PASADAS + 1):
@@ -110,9 +110,22 @@ def coordenadas(contador, instancias, inicial):
                     return actual, mejor, True
                 candidata = dict(actual, **{ranura: opcion})
                 aciertos = contador.medir(f"pasada{pasada}-{ranura}", candidata, instancias)
-                # Solo me muevo si mejora de verdad: con empate conservo la opción actual.
                 if aciertos > mejor:
                     actual, mejor, mejoro = candidata, aciertos, True
+
+        # La prueba adicional parte del resultado de la pasada completa.
+        origen = actual
+        for ranura in RANURAS:
+            for opcion in range(OPCIONES):
+                if opcion == origen[ranura]:
+                    continue
+                if not contador.alcanza(len(instancias)):
+                    return actual, mejor, True
+                candidata = dict(origen, **{ranura: opcion})
+                aciertos = contador.medir(f"extra{pasada}-{ranura}", candidata, instancias)
+                if aciertos > mejor:
+                    actual, mejor, mejoro = candidata, aciertos, True
+
         if not mejoro:
             break
     return actual, mejor, False
